@@ -1,0 +1,15 @@
+# Secrets (WiFi, InfluxDB token, OTA password)
+secrets.yaml
+
+# ESPHome build output
+.esphome/
+
+# Python
+.venv/
+__pycache__/
+
+# macOS
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json
