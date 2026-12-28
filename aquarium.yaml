@@ -9,13 +9,11 @@ substitutions:
   name: aquarium-light
 
   # Which group each output belongs to: 0 = white, 1 = grow, 2 = blue.
-  # Only L5 = blue is decided. L1-L4 are PLACEHOLDERS until the strings are
-  # identified (switch to Manual mode and move the sliders one by one).
-  l1_group: "0"
-  l2_group: "1"
-  l3_group: "0"
-  l4_group: "1"
-  l5_group: "2"
+  l1_group: "0"  # white, rails A + B, 54 W
+  l2_group: "1"  # grow,  rails A + B, 38 W
+  l3_group: "0"  # white, rails C + D, 24 W
+  l4_group: "1"  # grow,  rails C + D, 18 W
+  l5_group: "2"  # blue,  rails C + D, 16 W
 
   # Brightness curve: PWM duty = level ^ gamma. Makes fades look even to the
   # eye. 1.0 = linear; 100% is full power in either case.

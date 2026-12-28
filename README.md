@@ -1,6 +1,6 @@
 # Aquarium light controller
 
-Controls a 5-string aquarium LED lamp with a [QuinLED An-Penta-Plus](https://quinled.info/quinled-an-penta-plus/) running [ESPHome](https://esphome.io). It simulates sunrise, midday, sunset and a blue evening light. Everything runs on the controller: no cloud, no server, no Home Assistant.
+Controls a 5-channel aquarium LED lamp with a [QuinLED An-Penta-Plus](https://quinled.info/quinled-an-penta-plus/) running [ESPHome](https://esphome.io). It simulates sunrise, midday, sunset and a blue evening light. Everything runs on the controller: no cloud, no server, no Home Assistant.
 
 **Status:** first version for desk testing. It has not run on the controller or been connected to the lamp yet.
 
@@ -10,33 +10,39 @@ Controls a 5-string aquarium LED lamp with a [QuinLED An-Penta-Plus](https://qui
 
 ### Outputs
 
-| Output | GPIO | String | Group |
-|---|---|---|---|
-| L1 | 33 | 54 W (suggested) | to be decided |
-| L2 | 32 | 40 W (suggested) | to be decided |
-| L3 | 12 | smaller | to be decided |
-| L4 | 4 | smaller | to be decided |
-| L5 | 2 | to be identified | **blue** |
+| Output | GPIO | Strips | Group | Power | at 12 V | at 24 V |
+|---|---|---|---|---|---|---|
+| L1 | 33 | White, rails A + B | white | 54 W | 4.5 A | 2.3 A |
+| L2 | 32 | Grow, rails A + B | grow | 38 W | 3.2 A | 1.6 A |
+| L3 | 12 | White, rails C + D | white | 24 W | 2.0 A | 1.0 A |
+| L4 | 4 | Grow, rails C + D | grow | 18 W | 1.5 A | 0.8 A |
+| L5 | 2 | Blue, rails C + D | blue | 16 W | 1.3 A | 0.7 A |
 
-GPIOs come from the [official pinout guide](https://quinled.info/quinled-an-penta-plus-pinout-guide/). If the blue string turns out to be the 54 W or 40 W one, it still goes on L5: every channel is rated for 10 A. The two poles of the L1 terminal are the same channel, and so are the two poles of L2.
+GPIOs come from the [official pinout guide](https://quinled.info/quinled-an-penta-plus-pinout-guide/). L1 and L2 have two poles each on the same channel, so rails A and B get one pole each. L3, L4 and L5 have one pole each: join the wires of rails C and D before the terminal, for example with a lever connector.
+
+### Positive wires
+
+Each rail has one shared + wire, fed from one end. Every rail gets its own fused output slot:
+
+| Slot | Rail | Power | at 12 V | at 24 V |
+|---|---|---|---|---|
+| +A1 | A | 46 W | 3.8 A | 1.9 A |
+| +A2 | B | 46 W | 3.8 A | 1.9 A |
+| +B1 | C | 29 W | 2.4 A | 1.2 A |
+| +B2 | D | 29 W | 2.4 A | 1.2 A |
+
+The total is 150 W: 12.5 A at 12 V. The wires between the power supply and the controller carry all of it. **Do not join the + wires of the rails** into one output slot, because each slot has an 8 A fuse.
 
 ### Before connecting the lamp
 
-1. **Measure the supply voltage** at the input of the old TC421 timer. The controller accepts 12–48 V, but it passes the supply voltage straight to the LEDs.
-2. **Check the positive wires of the lamp.** The diagram assumes a separate + wire for each string. If the lamp has only **one shared + wire**, do not connect it to a single red output slot: at 12 V, 150 W is 12.5 A, and each slot has an 8 A fuse. At 24 V it is 6.3 A, which fits.
-3. **Find out which string is which** and note the groups in the table above.
-
-| Load | at 12 V | at 24 V |
-|---|---|---|
-| 54 W string | 4.5 A | 2.3 A |
-| 40 W string | 3.3 A | 1.7 A |
-| All strings, 150 W | 12.5 A | 6.3 A |
+1. **Measure the supply voltage** at the input of the old TC421 timer. It is probably 12 V. The controller accepts 12–48 V, but it passes the supply voltage straight to the LEDs.
+2. **Label the wires** of each rail (+, white, grow, blue) before disconnecting the TC421.
 
 ### Rules
 
 - Disconnect the power before touching any wire, and check the polarity before switching on.
-- The negative wires of the strings go **only** to L1–L5, never to the negative of the power supply. The light could not be dimmed or switched off otherwise.
-- Do not leave the TC421 connected to the strings together with the new controller.
+- The negative wires of the strips go **only** to L1–L5, never to the negative of the power supply. The light could not be dimmed or switched off otherwise.
+- Do not leave the TC421 connected to the strips together with the new controller.
 - The orange and blue terminals are not used.
 - Keep the controller and the connections away from water and condensation, and leave a drip loop in the cables.
 
@@ -58,7 +64,7 @@ Then open `http://aquarium-light.local`.
 |---|---|
 | Automatic | Follows the simulated day |
 | Party | Selected groups at 100% for the set time, then back to Automatic. The other groups follow the schedule |
-| Manual | One slider per output, for testing and for identifying the strings |
+| Manual | One slider per output, for testing |
 | Off | Everything off until another mode is selected |
 
 The mode and all settings survive a power outage. After a restart the light stays **off in every mode** until the controller gets the time from the internet.

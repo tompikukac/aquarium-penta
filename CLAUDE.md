@@ -10,20 +10,19 @@ The aquarium LED lighting has so far been controlled by a TC421 WiFi timer (5 ch
 
 ## Hardware
 - **Controller:** QuinLED An-Penta-Plus (ESP32, 5 analog PWM channels, 10 A each, approx. 30 A total; WiFi and Ethernet; USB-C programming via a CH340 USB-serial chip). It ships with WLED, which will be replaced with ESPHome.
-- **Lamp:** common positive (common anode), 5 strings. The largest is approx. 54 W, the next approx. 40 W, the rest are smaller; approx. 150 W total at most.
-- **Power supply:** built into the lamp or the lid. The voltage is unknown, either 12 V or 24 V. **It must be measured with a multimeter before wiring**, at the TC421 input. Also check whether it connects with a DC plug or screw terminals. The Plus has a screw-terminal power input, so a plug would require a DC jack → screw terminal adapter.
+- **Lamp:** 4 rails, 150 W total. Rails A and B each: white 27 W, grow 19 W. Rails C and D each: white 12 W, grow 9 W, blue 8 W. Each rail is fed from one end and has one shared + wire (common anode); the − wires are switched.
+- **Power supply:** built into the lamp or the lid. The voltage is probably 12 V, not measured yet. **It must be measured with a multimeter before wiring**, at the TC421 input. Also check whether it connects with a DC plug or screw terminals. The Plus has a screw-terminal power input, so a plug would require a DC jack → screw terminal adapter.
 - **Connectors** (source: https://quinled.info/quinled-an-penta-plus-board-terminals):
   - Front: power input (red +, black −, 7.62 mm); green 5-pole: 3 button inputs, GND, 3.3 V; USB-C; RP-SMA antenna; Ethernet; I²C (Stemma QT/Qwiic, JST SH 1.0 mm).
   - Back: 2 red 2-pole positive outputs (each location with an 8 A fuse); black L1, L2 and L3–L5 dimmed outputs; orange and blue (buck converter and addressable LED, not used).
-  - The + wires of the strings must be distributed between the red outputs according to load (the 54 W string should go on a separate one). The − wires go to L1–L5.
+  - Each rail gets its own fused + output slot (A and B 3.8 A, C and D 2.4 A at 12 V). The − wires go to L1–L5: L1 = white A+B, L2 = grow A+B, L3 = white C+D, L4 = grow C+D, L5 = blue C+D.
   - The two poles of the L1 connector are the same channel (split from one MOSFET), and likewise for L2.
-  - **To verify:** whether the lamp has a separate + wire per string or one shared + wire. One shared wire at 12 V (12.5 A) would exceed the 8 A fuse of a single output slot.
 - **GPIO mapping:** per the official pinout guide: https://quinled.info/quinled-an-penta-plus-pinout-guide/: L1 = 33, L2 = 32, L3 = 12, L4 = 4, L5 = 2; buttons 36, 39, 34; I²C SDA 15, SCL 16.
 - **RTC module (DS3231):** none for now. If one is added later, buy a version with a Stemma QT/Qwiic connector for the I²C port.
 - **Water temperature:** a separate project with its own ESP32 and DS18B20, **out of scope here**.
 
 ## Functional requirements
-1. **Channel groups:** white, grow (plant light) and blue (evening mood light). L5 is blue. **OPEN:** whether L1–L4 are white or grow (`aquarium.yaml` contains placeholders).
+1. **Channel groups:** white (L1, L3), grow (plant light; L2, L4) and blue (evening mood light; L5).
 2. **Mode selector:** Automatic, Party, Manual (sliders, for testing), Off.
 3. **Automatic mode (sun simulation):**
    - Sunrise, noon, sunset, night (blue light), compressed into a few hours.
@@ -55,8 +54,6 @@ The aquarium LED lighting has so far been controlled by a TC421 WiFi timer (5 ch
 - The YAML must be readable and commented, because it is the "original" program that gets backed up to the NAS. (The old TC421 program could not be read out; this must not happen again.)
 
 ## Open questions
-- Power supply voltage (12 V or 24 V) and connection type (plug or screw).
-- Assignment of L1–L4 to white or grow (L5 = blue is decided).
-- Whether the lamp has one shared + wire or one per string.
+- Power supply voltage (probably 12 V, to be measured) and connection type (plug or screw).
 - Start of day, winter and summer day length, duration of the blue light.
 - Whether blue should also go to 100% in Party mode.
