@@ -1,0 +1,548 @@
+# Aquarium light controller: QuinLED An-Penta-Plus + ESPHome
+#
+# All logic runs on the controller. The sun curve itself is in sun_profile.h.
+# Every value under "number", "datetime" and "switch" can be changed in the web
+# interface and survives a power outage; the values here are only first-boot
+# defaults.
+
+substitutions:
+  name: aquarium-light
+
+  # Which group each output belongs to: 0 = white, 1 = grow, 2 = blue.
+  # Only L5 = blue is decided. L1-L4 are PLACEHOLDERS until the strings are
+  # identified (switch to Manual mode and move the sliders one by one).
+  l1_group: "0"
+  l2_group: "1"
+  l3_group: "0"
+  l4_group: "1"
+  l5_group: "2"
+
+  # Brightness curve: PWM duty = level ^ gamma. Makes fades look even to the
+  # eye. 1.0 = linear; 100% is full power in either case.
+  gamma: "2.0"
+
+esphome:
+  name: ${name}
+  friendly_name: Aquarium Light
+  includes:
+    - sun_profile.h
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+preferences:
+  flash_write_interval: 5s  # save setting changes quickly
+
+# --- Network ------------------------------------------------------------------
+# reboot_timeout: 0s matters: by default ESPHome reboots when the network is
+# gone, and after a reboot the light stays dark until the time is known again.
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  reboot_timeout: 0s
+
+# To use Ethernet instead, delete the wifi block and enable this one:
+# ethernet:
+#   type: LAN8720
+#   mdc_pin: GPIO23
+#   mdio_pin: GPIO18
+#   clk:
+#     pin: GPIO17
+#     mode: CLK_OUT
+#   phy_addr: 0
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+web_server:
+  port: 80
+  version: 3
+  local: true  # serve the page from the controller, no internet needed
+  sorting_groups:
+    - {id: grp_control, name: "Control", sorting_weight: 1}
+    - {id: grp_schedule, name: "Automatic mode", sorting_weight: 2}
+    - {id: grp_party, name: "Party mode", sorting_weight: 3}
+    - {id: grp_manual, name: "Manual mode", sorting_weight: 4}
+    - {id: grp_status, name: "Status", sorting_weight: 5}
+
+# For Home Assistant later:
+# api:
+#   reboot_timeout: 0s
+
+time:
+  - platform: sntp
+    id: clock_time
+    timezone: Europe/Budapest
+
+# --- Outputs (GPIOs from the official pinout guide) ---------------------------
+output:
+  - {platform: ledc, id: out_l1, pin: GPIO33, frequency: 19531Hz}
+  - {platform: ledc, id: out_l2, pin: GPIO32, frequency: 19531Hz}
+  - {platform: ledc, id: out_l3, pin: {number: GPIO12, ignore_strapping_warning: true}, frequency: 19531Hz}
+  - {platform: ledc, id: out_l4, pin: GPIO4, frequency: 19531Hz}
+  - {platform: ledc, id: out_l5, pin: {number: GPIO2, ignore_strapping_warning: true}, frequency: 19531Hz}
+
+# --- Settings -----------------------------------------------------------------
+select:
+  - platform: template
+    id: mode_select
+    name: "Mode"
+    options: ["Automatic", "Party", "Manual", "Off"]  # order is used in the control loop
+    initial_option: "Automatic"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_control, sorting_weight: 1}
+
+datetime:
+  - platform: template
+    id: day_start
+    name: "Day start"
+    type: time
+    initial_value: "11:00:00"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 1}
+
+number:
+  - platform: template
+    id: winter_length
+    name: "Winter day length"
+    min_value: 1
+    max_value: 18
+    step: 0.25
+    initial_value: 10
+    unit_of_measurement: "h"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 2}
+  - platform: template
+    id: summer_length
+    name: "Summer day length"
+    min_value: 1
+    max_value: 18
+    step: 0.25
+    initial_value: 8
+    unit_of_measurement: "h"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 3}
+  - platform: template
+    id: sunrise_length
+    name: "Sunrise duration"
+    min_value: 5
+    max_value: 180
+    step: 5
+    initial_value: 60
+    unit_of_measurement: "min"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 4}
+  - platform: template
+    id: sunset_length
+    name: "Sunset duration"
+    min_value: 5
+    max_value: 180
+    step: 5
+    initial_value: 60
+    unit_of_measurement: "min"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 5}
+  - platform: template
+    id: grow_delay
+    name: "Grow delay"
+    min_value: 0
+    max_value: 120
+    step: 5
+    initial_value: 30
+    unit_of_measurement: "min"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 6}
+  - platform: template
+    id: white_peak
+    name: "White midday peak"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 80
+    unit_of_measurement: "%"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 7}
+  - platform: template
+    id: grow_peak
+    name: "Grow midday peak"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 80
+    unit_of_measurement: "%"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 8}
+  - platform: template
+    id: blue_peak
+    name: "Blue midday peak"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 30
+    unit_of_measurement: "%"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 9}
+  - platform: template
+    id: dawn_blue
+    name: "Dawn blue level"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 20
+    unit_of_measurement: "%"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 10}
+  - platform: template
+    id: evening_blue
+    name: "Evening blue level"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 30
+    unit_of_measurement: "%"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 11}
+  - platform: template
+    id: evening_length
+    name: "Evening blue duration"
+    min_value: 0
+    max_value: 8
+    step: 0.25
+    initial_value: 2
+    unit_of_measurement: "h"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_schedule, sorting_weight: 12}
+  - platform: template
+    id: party_hours
+    name: "Party duration"
+    min_value: 0.5
+    max_value: 12
+    step: 0.5
+    initial_value: 3
+    unit_of_measurement: "h"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_party, sorting_weight: 1}
+  - platform: template
+    id: party_fade
+    name: "Party fade"
+    min_value: 0
+    max_value: 15
+    step: 0.5
+    initial_value: 3
+    unit_of_measurement: "min"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_party, sorting_weight: 2}
+  - platform: template
+    id: manual_l1
+    name: "Manual L1"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 0
+    unit_of_measurement: "%"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_manual, sorting_weight: 1}
+  - platform: template
+    id: manual_l2
+    name: "Manual L2"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 0
+    unit_of_measurement: "%"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_manual, sorting_weight: 2}
+  - platform: template
+    id: manual_l3
+    name: "Manual L3"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 0
+    unit_of_measurement: "%"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_manual, sorting_weight: 3}
+  - platform: template
+    id: manual_l4
+    name: "Manual L4"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 0
+    unit_of_measurement: "%"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_manual, sorting_weight: 4}
+  - platform: template
+    id: manual_l5
+    name: "Manual L5"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 0
+    unit_of_measurement: "%"
+    restore_value: true
+    optimistic: true
+    web_server: {sorting_group_id: grp_manual, sorting_weight: 5}
+
+switch:
+  - platform: template
+    id: party_white
+    name: "Party white at 100%"
+    restore_mode: RESTORE_DEFAULT_ON
+    optimistic: true
+    web_server: {sorting_group_id: grp_party, sorting_weight: 3}
+  - platform: template
+    id: party_grow
+    name: "Party grow at 100%"
+    restore_mode: RESTORE_DEFAULT_ON
+    optimistic: true
+    web_server: {sorting_group_id: grp_party, sorting_weight: 4}
+  - platform: template
+    id: party_blue
+    name: "Party blue at 100%"
+    restore_mode: RESTORE_DEFAULT_OFF
+    optimistic: true
+    web_server: {sorting_group_id: grp_party, sorting_weight: 5}
+  - platform: template
+    id: influx_enabled
+    name: "InfluxDB logging"
+    restore_mode: RESTORE_DEFAULT_OFF
+    optimistic: true
+    web_server: {sorting_group_id: grp_control, sorting_weight: 2}
+
+# --- Optional button between button input 1 and GND ---------------------------
+binary_sensor:
+  - platform: gpio
+    id: button_1
+    pin: {number: GPIO36, inverted: true}  # pulled up on the board
+    filters:
+      - delayed_on_off: 30ms
+    on_click:
+      - min_length: 50ms
+        max_length: 800ms
+        then:
+          - select.next: {id: mode_select, cycle: true}
+      - min_length: 1s
+        max_length: 10s
+        then:
+          - select.set: {id: mode_select, option: "Off"}
+
+# --- Control loop -------------------------------------------------------------
+globals:
+  - id: level          # current level of L1-L5, 0..1, before gamma
+    type: std::array<float, 5>
+  - id: fade_from      # levels when the current fade started
+    type: std::array<float, 5>
+  - id: fade_start     # millis()
+    type: uint32_t
+    initial_value: "0"
+  - id: fade_length    # ms
+    type: uint32_t
+    initial_value: "0"
+  - id: last_state     # detects mode changes; -1 = waiting for valid time
+    type: int
+    initial_value: "-1"
+  - id: party_start    # Unix time, 0 = no party; survives a power outage
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          enum { AUTOMATIC, PARTY, MANUAL, OFF };
+          const int mode = id(mode_select).active_index().value_or(AUTOMATIC);
+          const auto now = id(clock_time).now();
+          const bool time_ok = now.is_valid();
+
+          // Party timer: starts with the mode, returns to Automatic at the end.
+          if (mode != PARTY) {
+            id(party_start) = 0;
+          } else if (time_ok) {
+            if (id(party_start) == 0) id(party_start) = now.timestamp;
+            if (now.timestamp >= id(party_start) + id(party_hours).state * 3600.0) {
+              id(mode_select).make_call().set_option("Automatic").perform();
+              return;  // the next run starts the fade
+            }
+          }
+
+          // Target level of each group (white, grow, blue).
+          float group[3] = {0, 0, 0};
+          if (time_ok && (mode == AUTOMATIC || mode == PARTY)) {
+            // Minutes since the last day start. The evening may pass midnight.
+            const auto start = id(day_start).state_as_esptime();
+            float t = (now.hour - start.hour) * 60 + (now.minute - start.minute) + (now.second - start.second) / 60.0f;
+            if (t < 0) t += 1440;
+            // Season of the day that t belongs to, not of the calendar day.
+            const int day = ESPTime::from_epoch_local(now.timestamp - (time_t) (t * 60)).day_of_year;
+            sun::Params p;
+            p.day_length = 60 * sun::seasonal_length(day, id(winter_length).state, id(summer_length).state);
+            p.sunrise = id(sunrise_length).state;
+            p.sunset = id(sunset_length).state;
+            p.grow_delay = id(grow_delay).state;
+            p.white_peak = id(white_peak).state / 100;
+            p.grow_peak = id(grow_peak).state / 100;
+            p.blue_peak = id(blue_peak).state / 100;
+            p.dawn_blue = id(dawn_blue).state / 100;
+            p.evening_blue = id(evening_blue).state / 100;
+            p.evening_length = 60 * id(evening_length).state;
+            const auto s = sun::profile(t, p);
+            group[0] = s.white;
+            group[1] = s.grow;
+            group[2] = s.blue;
+          }
+          // Party: selected groups at 100%, the others follow the schedule.
+          int party_groups = 0;
+          if (time_ok && mode == PARTY) {
+            if (id(party_white).state) { group[0] = 1; party_groups |= 1; }
+            if (id(party_grow).state) { group[1] = 1; party_groups |= 2; }
+            if (id(party_blue).state) { group[2] = 1; party_groups |= 4; }
+          }
+
+          // Target level of each output. Dark in every mode without valid time.
+          const int group_of[5] = {${l1_group}, ${l2_group}, ${l3_group}, ${l4_group}, ${l5_group}};
+          const float manual[5] = {id(manual_l1).state, id(manual_l2).state, id(manual_l3).state,
+                                   id(manual_l4).state, id(manual_l5).state};
+          float target[5];
+          for (int i = 0; i < 5; i++)
+            target[i] = !time_ok ? 0 : mode == MANUAL ? manual[i] / 100 : group[group_of[i]];
+
+          // Start a fade on every mode change: slow into Party and from Party
+          // back to Automatic, quick otherwise.
+          const int state = time_ok ? mode + 10 * party_groups : -1;
+          if (state != id(last_state)) {
+            const bool was_party = id(last_state) >= 0 && id(last_state) % 10 == PARTY;
+            const bool slow = id(last_state) >= 0 && (mode == PARTY || (was_party && mode == AUTOMATIC));
+            id(fade_length) = slow ? (uint32_t) (id(party_fade).state * 60000) : 3000;
+            id(fade_start) = millis();
+            id(fade_from) = id(level);
+            id(last_state) = state;
+          }
+          float progress = 1;
+          if (id(fade_length) > 0) {
+            progress = (float) (millis() - id(fade_start)) / id(fade_length);
+            if (progress >= 1) { progress = 1; id(fade_length) = 0; }
+          }
+
+          // Drive the outputs. The step limit (0-100% in 2 s) also softens
+          // slider and setting changes.
+          esphome::output::FloatOutput *outputs[5] = {id(out_l1), id(out_l2), id(out_l3), id(out_l4), id(out_l5)};
+          for (int i = 0; i < 5; i++) {
+            const float wanted = id(fade_from)[i] + (target[i] - id(fade_from)[i]) * progress;
+            const float step = clamp(wanted - id(level)[i], -0.05f, 0.05f);
+            id(level)[i] = clamp(id(level)[i] + step, 0.0f, 1.0f);
+            outputs[i]->set_level(powf(id(level)[i], ${gamma}));
+          }
+
+  # Logging is separate from the control loop. If the server is down, a request
+  # can hold up the loop for at most the timeout; the PWM hardware keeps the
+  # light at its last level meanwhile.
+  - interval: 60s
+    then:
+      - if:
+          condition:
+            and:
+              - switch.is_on: influx_enabled
+              - lambda: return network::is_connected();
+              - time.has_time:
+          then:
+            - http_request.post:
+                url: !secret influxdb_url
+                request_headers:
+                  Authorization: !secret influxdb_authorization
+                  Content-Type: text/plain
+                body: !lambda |-
+                  char line[200];
+                  snprintf(line, sizeof(line),
+                           "aquarium_light l1=%.1f,l2=%.1f,l3=%.1f,l4=%.1f,l5=%.1f,mode=\"%s\"",
+                           id(level)[0] * 100, id(level)[1] * 100, id(level)[2] * 100, id(level)[3] * 100,
+                           id(level)[4] * 100, std::string(id(mode_select).current_option()).c_str());
+                  return std::string(line);
+                on_response:
+                  - if:
+                      condition:
+                        lambda: return response->status_code >= 300;
+                      then:
+                        - logger.log:
+                            level: WARN
+                            format: "InfluxDB write failed, HTTP status %d"
+                            args: [response->status_code]
+                on_error:
+                  - logger.log: {level: WARN, format: "InfluxDB is not reachable"}
+
+http_request:
+  timeout: 2s
+  verify_ssl: false  # plain HTTP on the local network
+
+# --- Status -------------------------------------------------------------------
+sensor:
+  - platform: template
+    name: "L1 level"
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: return id(level)[0] * 100;
+    web_server: {sorting_group_id: grp_status, sorting_weight: 2}
+  - platform: template
+    name: "L2 level"
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: return id(level)[1] * 100;
+    web_server: {sorting_group_id: grp_status, sorting_weight: 3}
+  - platform: template
+    name: "L3 level"
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: return id(level)[2] * 100;
+    web_server: {sorting_group_id: grp_status, sorting_weight: 4}
+  - platform: template
+    name: "L4 level"
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: return id(level)[3] * 100;
+    web_server: {sorting_group_id: grp_status, sorting_weight: 5}
+  - platform: template
+    name: "L5 level"
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: return id(level)[4] * 100;
+    web_server: {sorting_group_id: grp_status, sorting_weight: 6}
+
+text_sensor:
+  - platform: template
+    name: "Controller time"
+    update_interval: 10s
+    lambda: |-
+      auto now = id(clock_time).now();
+      if (!now.is_valid()) return std::string("Waiting for time, light is off");
+      return now.strftime("%Y-%m-%d %H:%M:%S");
+    web_server: {sorting_group_id: grp_status, sorting_weight: 1}

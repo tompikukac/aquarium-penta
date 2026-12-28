@@ -16,13 +16,14 @@ The aquarium LED lighting has so far been controlled by a TC421 WiFi timer (5 ch
   - Front: power input (red +, black −, 7.62 mm); green 5-pole: 3 button inputs, GND, 3.3 V; USB-C; RP-SMA antenna; Ethernet; I²C (Stemma QT/Qwiic, JST SH 1.0 mm).
   - Back: 2 red 2-pole positive outputs (each location with an 8 A fuse); black L1, L2 and L3–L5 dimmed outputs; orange and blue (buck converter and addressable LED, not used).
   - The + wires of the strings must be distributed between the red outputs according to load (the 54 W string should go on a separate one). The − wires go to L1–L5.
-  - **To verify:** whether the two poles of the 2-pole L1/L2 connectors are the same channel.
-- **GPIO mapping:** per the official pinout guide: https://quinled.info/quinled-an-penta-plus-pinout-guide/ (quinled.info also has ESPHome example configs). Not looked up yet.
+  - The two poles of the L1 connector are the same channel (split from one MOSFET), and likewise for L2.
+  - **To verify:** whether the lamp has a separate + wire per string or one shared + wire. One shared wire at 12 V (12.5 A) would exceed the 8 A fuse of a single output slot.
+- **GPIO mapping:** per the official pinout guide: https://quinled.info/quinled-an-penta-plus-pinout-guide/: L1 = 33, L2 = 32, L3 = 12, L4 = 4, L5 = 2; buttons 36, 39, 34; I²C SDA 15, SCL 16.
 - **RTC module (DS3231):** none for now. If one is added later, buy a version with a Stemma QT/Qwiic connector for the I²C port.
 - **Water temperature:** a separate project with its own ESP32 and DS18B20, **out of scope here**.
 
 ## Functional requirements
-1. **Channel groups:** white, grow (plant light) and blue (evening mood light). **OPEN:** which string (L1–L5) belongs to which group.
+1. **Channel groups:** white, grow (plant light) and blue (evening mood light). L5 is blue. **OPEN:** whether L1–L4 are white or grow (`aquarium.yaml` contains placeholders).
 2. **Mode selector:** Automatic, Party, Manual (sliders, for testing), Off.
 3. **Automatic mode (sun simulation):**
    - Sunrise, noon, sunset, night (blue light), compressed into a few hours.
@@ -55,6 +56,7 @@ The aquarium LED lighting has so far been controlled by a TC421 WiFi timer (5 ch
 
 ## Open questions
 - Power supply voltage (12 V or 24 V) and connection type (plug or screw).
-- Assignment of strings → groups (L1–L5).
+- Assignment of L1–L4 to white or grow (L5 = blue is decided).
+- Whether the lamp has one shared + wire or one per string.
 - Start of day, winter and summer day length, duration of the blue light.
 - Whether blue should also go to 100% in Party mode.
