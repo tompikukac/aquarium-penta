@@ -41,13 +41,13 @@
 <polyline points="660,169 850,169" fill="none" stroke="#8d6e63" stroke-width="3.5" stroke-linejoin="round"/>
 <rect x="590" y="156" width="70" height="26" rx="3" fill="#222" stroke="#444" stroke-width="1.5"/>
 <text x="625.0" y="174" font-size="12" text-anchor="middle" fill="#fff" font-weight="bold">L1 −</text>
-<text x="582" y="173" font-size="11" text-anchor="end" fill="#777">pole 1</text>
+<text x="582" y="173" font-size="11" text-anchor="end" fill="#777">2 poles</text>
 <text x="860" y="174" font-size="15" text-anchor="start" fill="#8d6e63" font-weight="bold">−</text>
 <text x="1056" y="174" font-size="13" text-anchor="end" fill="#8d6e63" font-weight="bold">L1: white 27 W</text>
 <polyline points="660,203 850,203" fill="none" stroke="#c2185b" stroke-width="3.5" stroke-linejoin="round"/>
 <rect x="590" y="190" width="70" height="26" rx="3" fill="#222" stroke="#444" stroke-width="1.5"/>
 <text x="625.0" y="208" font-size="12" text-anchor="middle" fill="#fff" font-weight="bold">L2 −</text>
-<text x="582" y="207" font-size="11" text-anchor="end" fill="#777">pole 1</text>
+<text x="582" y="207" font-size="11" text-anchor="end" fill="#777">2 poles</text>
 <text x="860" y="208" font-size="15" text-anchor="start" fill="#c2185b" font-weight="bold">−</text>
 <text x="1056" y="208" font-size="13" text-anchor="end" fill="#c2185b" font-weight="bold">L2: grow 19 W</text>
 <rect x="850" y="246" width="220" height="116" rx="6" fill="#fafafa" stroke="#444" stroke-width="1.5"/>
@@ -57,16 +57,12 @@
 <text x="625.0" y="275" font-size="12" text-anchor="middle" fill="#fff" font-weight="bold">+A2</text>
 <text x="582" y="274" font-size="11" text-anchor="end" fill="#777">8 A fuse</text>
 <text x="860" y="275" font-size="15" text-anchor="start" fill="#d32f2f" font-weight="bold">+</text>
-<polyline points="660,304 850,304" fill="none" stroke="#8d6e63" stroke-width="3.5" stroke-linejoin="round"/>
-<rect x="590" y="291" width="70" height="26" rx="3" fill="#222" stroke="#444" stroke-width="1.5"/>
-<text x="625.0" y="309" font-size="12" text-anchor="middle" fill="#fff" font-weight="bold">L1 −</text>
-<text x="582" y="308" font-size="11" text-anchor="end" fill="#777">pole 2</text>
+<polyline points="765,169 765,304 850,304" fill="none" stroke="#8d6e63" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="765" cy="169" r="6" fill="#8d6e63"/>
 <text x="860" y="309" font-size="15" text-anchor="start" fill="#8d6e63" font-weight="bold">−</text>
 <text x="1056" y="309" font-size="13" text-anchor="end" fill="#8d6e63" font-weight="bold">L1: white 27 W</text>
-<polyline points="660,338 850,338" fill="none" stroke="#c2185b" stroke-width="3.5" stroke-linejoin="round"/>
-<rect x="590" y="325" width="70" height="26" rx="3" fill="#222" stroke="#444" stroke-width="1.5"/>
-<text x="625.0" y="343" font-size="12" text-anchor="middle" fill="#fff" font-weight="bold">L2 −</text>
-<text x="582" y="342" font-size="11" text-anchor="end" fill="#777">pole 2</text>
+<polyline points="735,203 735,338 850,338" fill="none" stroke="#c2185b" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="735" cy="203" r="6" fill="#c2185b"/>
 <text x="860" y="343" font-size="15" text-anchor="start" fill="#c2185b" font-weight="bold">−</text>
 <text x="1056" y="343" font-size="13" text-anchor="end" fill="#c2185b" font-weight="bold">L2: grow 19 W</text>
 <rect x="850" y="381" width="220" height="150" rx="6" fill="#fafafa" stroke="#444" stroke-width="1.5"/>

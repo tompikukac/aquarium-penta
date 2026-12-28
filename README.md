@@ -18,7 +18,7 @@ Controls a 5-channel aquarium LED lamp with a [QuinLED An-Penta-Plus](https://qu
 | L4 | 4 | Grow, rails C + D | grow | 18 W | 1.5 A | 0.8 A |
 | L5 | 2 | Blue, rails C + D | blue | 16 W | 1.3 A | 0.7 A |
 
-GPIOs come from the [official pinout guide](https://quinled.info/quinled-an-penta-plus-pinout-guide/). L1 and L2 have two poles each on the same channel, so rails A and B get one pole each. L3, L4 and L5 have one pole each: join the wires of rails C and D before the terminal, for example with a lever connector.
+GPIOs come from the [official pinout guide](https://quinled.info/quinled-an-penta-plus-pinout-guide/). The diagram shows each channel once, with a branch to its two rails. L1 and L2 have two poles each, already joined on the board, so rails A and B can use one pole each and need no external connector. L3, L4 and L5 have one pole each: join the wires of rails C and D before the terminal, for example with a lever connector.
 
 ### Positive wires
 
